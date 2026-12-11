@@ -117,6 +117,8 @@ data class MsiPlan(
     val nextChargeCents: Long? = null,
     val purchasedAt: String = "",
     val categoryId: Long? = null,
+    /** Paid off (last statement past due): listed collapsed, still deletable. */
+    val finished: Boolean = false,
 )
 
 /**

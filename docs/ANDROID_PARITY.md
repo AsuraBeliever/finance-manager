@@ -419,7 +419,7 @@ Leyenda: ✅ portado · 🟡 parcial · ⬜ pendiente
 | Plan de meta por aporte fijo («Sé cuánto aporto») con fecha proyectada en vivo | `GoalSheets` · `GoalsScreen` | ✅ |
 | Meta = toda la cartera o apartado (selector en el formulario; sin Aportar/Pasar a cartera en las de cartera completa) | `GoalSheets` · `GoalsScreen` | ✅ |
 | Panel de tarjeta de crédito (corte, por pagar, utilización) | `WalletDetailScreen` | ✅ |
-| Planes MSI (avance, mensualidad, «Liquidado ✓», borrar con confirmación; los terminados —última fecha límite pasada— se ocultan solos, filtro en el backend, FIN-14) | `WalletDetailScreen` + `MsiPlanSheet` | ✅ |
+| Planes MSI (avance, mensualidad, «Liquidado ✓», borrar con confirmación; los terminados —última fecha límite pasada, `finished` del backend— pasan a la sección plegada «Compras terminadas · n», con borrar, FIN-14) | `WalletDetailScreen` + `MsiPlanSheet` | ✅ |
 | Skins / colores de cartera | `ui/wallets/WalletSkins` | ✅ catálogo + `grad:` |
 
 ## Movimientos
