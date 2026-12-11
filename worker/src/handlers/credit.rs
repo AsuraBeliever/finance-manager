@@ -14,7 +14,7 @@
 use chrono::NaiveDate;
 use finanzas_core::credit::{
     due_date, last_cut_date, msi_charge_date, msi_installment_cents, msi_installment_date,
-    msi_installments_charged, next_anniversary, next_cut_date,
+    msi_installments_charged, msi_plan_finished, next_anniversary, next_cut_date,
 };
 use finanzas_core::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
@@ -88,6 +88,11 @@ pub struct MsiPlanView {
     /// Spending category the installments file under; None = the reserved
     /// 'Meses sin intereses' one.
     pub category_id: Option<i64>,
+    /// Paid off: its last statement is past due (`msi_plan_finished`). The
+    /// card page tucks these into a collapsed section instead of the main
+    /// list, but keeps them deletable — a mistyped old purchase has to stay
+    /// fixable.
+    pub finished: bool,
 }
 
 #[derive(Deserialize)]
@@ -179,7 +184,8 @@ pub async fn get_credit_card_summary(
     .await?
     .map(|r| r.total)
     .unwrap_or(0);
-    let due = due_date(cut, wallet.credit_due_days.unwrap_or(DEFAULT_DUE_DAYS));
+    let due_days = wallet.credit_due_days.unwrap_or(DEFAULT_DUE_DAYS);
+    let due = due_date(cut, due_days);
 
     let mut pending_msi = 0_i64;
     let mut msi_plans = Vec::with_capacity(plans.len());
@@ -206,6 +212,7 @@ pub async fn get_credit_card_summary(
             next_charge_cents: next.map(|(_, c)| c),
             purchased_at: p.purchased_at,
             category_id: p.category_id,
+            finished: msi_plan_finished(purchased, cut_day, p.months as u32, due_days, today),
         });
     }
 

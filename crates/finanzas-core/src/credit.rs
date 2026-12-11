@@ -122,6 +122,21 @@ pub fn msi_installments_charged(
     charged
 }
 
+/// Whether an MSI plan is over: the statement that bills its last installment
+/// has already passed its due date (`due_days` after that cut). Until then the
+/// last mensualidad is still owed, so the plan stays visible; from the next
+/// day on there is nothing left to track and the card page hides it.
+pub fn msi_plan_finished(
+    purchased_at: NaiveDate,
+    cut_day: u32,
+    months: u32,
+    due_days: i64,
+    today: NaiveDate,
+) -> bool {
+    let last_cut = msi_installment_date(purchased_at, cut_day, months);
+    today > due_date(last_cut, due_days)
+}
+
 /// Next occurrence of an `MM-DD` anniversary (annual fee) strictly after
 /// `today`. Feb 29 falls back to Feb 28 in non-leap years. `None` when the
 /// stored string is malformed.
@@ -268,6 +283,46 @@ mod tests {
             msi_installments_charged(d("2026-06-20"), 15, 6, d("2026-06-19")),
             0
         );
+    }
+
+    #[test]
+    fn msi_plan_finishes_after_the_last_due_date() {
+        // Bought June 20, cut day 15, 3 months, 20 days to pay: installments
+        // bill at Jul 15, Aug 15, Sep 15; the last statement is due
+        // Sep 15 + 20 = Oct 5. All three are debt from Aug 16, but the plan
+        // is still owed until Oct 5 and over from Oct 6.
+        let bought = d("2026-06-20");
+        assert!(!msi_plan_finished(bought, 15, 3, 20, d("2026-08-20")));
+        assert!(!msi_plan_finished(bought, 15, 3, 20, d("2026-09-16")));
+        assert!(!msi_plan_finished(bought, 15, 3, 20, d("2026-10-05")));
+        assert!(msi_plan_finished(bought, 15, 3, 20, d("2026-10-06")));
+        // Bought ON the cut day: same Jul/Aug/Sep cuts → same Oct 5 limit.
+        let on_cut = d("2026-06-15");
+        assert!(!msi_plan_finished(on_cut, 15, 3, 20, d("2026-10-05")));
+        assert!(msi_plan_finished(on_cut, 15, 3, 20, d("2026-10-06")));
+        // Zero grace days: over the day after the last cut.
+        assert!(!msi_plan_finished(bought, 15, 3, 0, d("2026-09-15")));
+        assert!(msi_plan_finished(bought, 15, 3, 0, d("2026-09-16")));
+    }
+
+    #[test]
+    fn msi_plan_finished_with_a_month_end_cut() {
+        // Cut day 31, bought Jan 31 2026, 2 months: bills at Feb 28 (clamped)
+        // and Mar 31; due Mar 31 + 20 = Apr 20.
+        let bought = d("2026-01-31");
+        assert!(!msi_plan_finished(bought, 31, 2, 20, d("2026-04-20")));
+        assert!(msi_plan_finished(bought, 31, 2, 20, d("2026-04-21")));
+    }
+
+    #[test]
+    fn msi_plan_finished_real_case() {
+        // The reported plan: $483.22 in 3 meses bought Aug 17, cut on the 8th,
+        // 20 days to pay → bills Sep 8, Oct 8, Nov 8; last due Nov 28. It
+        // still shows on Nov 28 and is gone by Nov 29 (and on Dec 11).
+        let bought = d("2026-08-17");
+        assert!(!msi_plan_finished(bought, 8, 3, 20, d("2026-11-28")));
+        assert!(msi_plan_finished(bought, 8, 3, 20, d("2026-11-29")));
+        assert!(msi_plan_finished(bought, 8, 3, 20, d("2026-12-11")));
     }
 
     #[test]

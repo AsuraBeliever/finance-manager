@@ -13,6 +13,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: "2.53.1",
+    date: "2026-12-11",
+    es: [
+      "Las compras a meses sin intereses que ya terminaste de pagar dejan de ocupar la lista de tu tarjeta: en cuanto pasa la fecha límite de pago de su última mensualidad, salen solas de «Compras a meses (MSI)» y quedan en «Compras terminadas», una sección plegada debajo, por si quieres revisarlas o borrar alguna mal capturada. No se borra nada: tu deuda, tu saldo y el historial de las mensualidades siguen igual. En la web y en la app de Android.",
+    ],
+    en: [
+      "Interest-free installment purchases you've finished paying no longer clutter your card's list: once the payment due date of their last installment passes, they leave \"Installment purchases (MSI)\" on their own and move to \"Finished purchases\", a collapsed section below, in case you want to review them or delete one entered by mistake. Nothing is deleted: your debt, your balance and the installments' history stay the same. On the web and in the Android app.",
+    ],
+  },
+  {
     version: "2.53.0",
     date: "2026-11-09",
     es: [

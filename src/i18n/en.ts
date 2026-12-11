@@ -360,6 +360,7 @@ export const en: Dict = {
     msiMonthly: "{amount}/mo",
     msiNextCharge: "Next installment: {amount} on {date}",
     msiDone: "Paid off ✓",
+    msiFinishedLabel: "Finished purchases",
     msiPendingTotal: "Unbilled MSI",
     msiToggle: "Interest-free installment purchase (MSI)",
     msiToggleHint:

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownToLine, CalendarClock, CreditCard, Plus, Trash2 } from "lucide-react";
+import { ArrowDownToLine, CalendarClock, ChevronDown, CreditCard, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../components/Button";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
@@ -47,6 +47,7 @@ export function CreditCardPanel({ wallet }: { wallet: Wallet }) {
   const [msiFormOpen, setMsiFormOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
   const [deletingPlan, setDeletingPlan] = useState<MsiPlan | null>(null);
+  const [finishedOpen, setFinishedOpen] = useState(false);
 
   const summary = useQuery({
     queryKey: ["creditCard", wallet.id],
@@ -91,6 +92,52 @@ export function CreditCardPanel({ wallet }: { wallet: Wallet }) {
     s.creditLimitCents != null && s.utilizationBps != null
       ? s.utilizationBps / 10000
       : null;
+
+  // Paid-off plans (flagged by the backend) leave the main list but stay
+  // reachable — and deletable — under a collapsed section.
+  const activePlans = s.msiPlans.filter((p) => !p.finished);
+  const finishedPlans = s.msiPlans.filter((p) => p.finished);
+
+  const planRow = (p: MsiPlan) => {
+    const done = p.billedMonths >= p.months;
+    return (
+      <li key={p.id} className="rounded-lg bg-surface-overlay px-3 py-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <p className="min-w-0 truncate text-sm font-medium">{p.description}</p>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="text-sm tabular-nums text-fg-muted">
+              {es.credit.msiMonthly.replace("{amount}", money(p.monthlyCents, cur))}
+            </span>
+            <button
+              type="button"
+              title={es.common.delete}
+              onClick={() => setDeletingPlan(p)}
+              className="text-fg-subtle transition-colors hover:text-danger"
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+        </div>
+        <ProgressBar
+          className="mt-2"
+          value={p.billedMonths / p.months}
+          segments={p.months <= 24 ? p.months : undefined}
+        />
+        <p className="mt-1.5 text-xs text-fg-subtle">
+          {es.credit.msiProgress
+            .replace("{billed}", String(p.billedMonths))
+            .replace("{months}", String(p.months))}
+          {" · "}
+          {done
+            ? es.credit.msiDone
+            : p.nextChargeDate &&
+              es.credit.msiNextCharge
+                .replace("{amount}", money(p.nextChargeCents ?? 0, cur))
+                .replace("{date}", formatDay(p.nextChargeDate))}
+        </p>
+      </li>
+    );
+  };
 
   return (
     <div className="mb-6 rounded-xl border border-border-muted bg-surface-raised p-5">
@@ -190,57 +237,37 @@ export function CreditCardPanel({ wallet }: { wallet: Wallet }) {
           </Button>
         </div>
 
-        {s.msiPlans.length === 0 ? (
+        {activePlans.length === 0 ? (
           <p className="text-xs text-fg-subtle">{es.credit.msiEmpty}</p>
         ) : (
-          <ul className="space-y-2">
-            {s.msiPlans.map((p) => {
-              const done = p.billedMonths >= p.months;
-              return (
-                <li
-                  key={p.id}
-                  className="rounded-lg bg-surface-overlay px-3 py-2.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="min-w-0 truncate text-sm font-medium">{p.description}</p>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="text-sm tabular-nums text-fg-muted">
-                        {es.credit.msiMonthly.replace(
-                          "{amount}",
-                          money(p.monthlyCents, cur),
-                        )}
-                      </span>
-                      <button
-                        type="button"
-                        title={es.common.delete}
-                        onClick={() => setDeletingPlan(p)}
-                        className="text-fg-subtle transition-colors hover:text-danger"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </div>
-                  <ProgressBar
-                    className="mt-2"
-                    value={p.billedMonths / p.months}
-                    segments={p.months <= 24 ? p.months : undefined}
-                  />
-                  <p className="mt-1.5 text-xs text-fg-subtle">
-                    {es.credit.msiProgress
-                      .replace("{billed}", String(p.billedMonths))
-                      .replace("{months}", String(p.months))}
-                    {" · "}
-                    {done
-                      ? es.credit.msiDone
-                      : p.nextChargeDate &&
-                        es.credit.msiNextCharge
-                          .replace("{amount}", money(p.nextChargeCents ?? 0, cur))
-                          .replace("{date}", formatDay(p.nextChargeDate))}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
+          <ul className="space-y-2">{activePlans.map(planRow)}</ul>
+        )}
+
+        {finishedPlans.length > 0 && (
+          <div className="mt-2">
+            <button
+              type="button"
+              onClick={() => setFinishedOpen((o) => !o)}
+              aria-expanded={finishedOpen}
+              className="flex w-full items-center gap-1.5 rounded-lg px-1 py-1 text-[0.65rem] font-medium uppercase tracking-[0.12em] text-fg-subtle transition-colors hover:text-fg"
+            >
+              <ChevronDown
+                size={14}
+                className={`transition-transform duration-300 ${finishedOpen ? "rotate-180" : ""}`}
+              />
+              {es.credit.msiFinishedLabel} · {finishedPlans.length}
+            </button>
+            {/* grid-rows trick animates height without measuring the content */}
+            <div
+              className={`grid transition-all duration-300 ease-out ${
+                finishedOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+              }`}
+            >
+              <div className="overflow-hidden">
+                <ul className="space-y-2 pt-1">{finishedPlans.map(planRow)}</ul>
+              </div>
+            </div>
+          </div>
         )}
       </div>
 
