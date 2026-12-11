@@ -329,7 +329,6 @@
     <string name="credit_msi_monthly">{amount}/mo</string>
     <string name="credit_msi_next_charge">Next installment: {amount} on {date}</string>
     <string name="credit_msi_done">Paid off ✓</string>
-    <string name="credit_msi_finished_label">Finished purchases</string>
     <string name="credit_msi_pending_total">Unbilled MSI</string>
     <string name="credit_msi_toggle">Interest-free installment purchase (MSI)</string>
     <string name="credit_msi_toggle_hint">Instead of a single expense, each installment joins your debt on its own: the first one today, the rest on every period.</string>

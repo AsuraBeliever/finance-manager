@@ -49,6 +49,9 @@ pub struct CreditCardSummary {
     pub next_anniversary: Option<String>,
     /// MSI installments that haven't landed yet — committed but not debt yet.
     pub pending_msi_cents: i64,
+    /// Active plans only: a paid-off one (`msi_plan_finished`) has nothing
+    /// left to track, so the card page doesn't list it. Its row and its
+    /// posted installments stay — only the listing skips it.
     pub msi_plans: Vec<MsiPlanView>,
 }
 
@@ -88,11 +91,6 @@ pub struct MsiPlanView {
     /// Spending category the installments file under; None = the reserved
     /// 'Meses sin intereses' one.
     pub category_id: Option<i64>,
-    /// Paid off: its last statement is past due (`msi_plan_finished`). The
-    /// card page tucks these into a collapsed section instead of the main
-    /// list, but keeps them deletable — a mistyped old purchase has to stay
-    /// fixable.
-    pub finished: bool,
 }
 
 #[derive(Deserialize)]
@@ -194,6 +192,9 @@ pub async fn get_credit_card_summary(
         let billed = msi_installments_charged(purchased, cut_day, p.months as u32, today) as i64;
         let pending = p.total_cents - billed_cents(p.total_cents, p.months, billed);
         pending_msi += pending;
+        if msi_plan_finished(purchased, cut_day, p.months as u32, due_days, today) {
+            continue;
+        }
         let next = (billed < p.months).then(|| {
             (
                 msi_charge_date(purchased, cut_day, billed as u32 + 1).to_string(),
@@ -212,7 +213,6 @@ pub async fn get_credit_card_summary(
             next_charge_cents: next.map(|(_, c)| c),
             purchased_at: p.purchased_at,
             category_id: p.category_id,
-            finished: msi_plan_finished(purchased, cut_day, p.months as u32, due_days, today),
         });
     }
 

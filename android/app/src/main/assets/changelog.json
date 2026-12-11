@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.53.2",
+    "date": "2026-12-11",
+    "es": [
+      "En tu tarjeta, «Compras a meses (MSI)» ahora muestra solo las compras activas: en cuanto pasa la fecha límite de pago de la última mensualidad, la compra deja de aparecer ahí, y ya no hay sección de «Compras terminadas». Sus mensualidades siguen registradas en tus transacciones y tu deuda no cambia. En la web y en la app de Android."
+    ],
+    "en": [
+      "On your card, \"Installment purchases (MSI)\" now shows only active purchases: once the payment due date of the last installment passes, the purchase no longer appears there, and there's no \"Finished purchases\" section anymore. Its installments stay recorded in your transactions and your debt doesn't change. On the web and in the Android app."
+    ]
+  },
+  {
     "version": "2.53.1",
     "date": "2026-12-11",
     "es": [

@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.offset
 import com.asura.finanzas.ui.components.PageHeader
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,7 +47,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.size
@@ -811,59 +808,16 @@ private fun CreditPanel(
                 leadingIcon = Lucide.Plus,
             )
         }
-        // Paid-off plans (flagged by the backend) leave the main list but
-        // stay reachable — and deletable — under a collapsed section, as on
-        // the web.
-        val (finishedPlans, activePlans) = summary.msiPlans.partition { it.finished }
-        if (activePlans.isEmpty()) {
+        if (summary.msiPlans.isEmpty()) {
             Text(
                 stringResource(R.string.credit_msi_empty),
                 style = xs,
                 color = colors.fgSubtle,
             )
         }
-        activePlans.forEachIndexed { i, plan ->
+        summary.msiPlans.forEachIndexed { i, plan ->
             if (i > 0) Spacer(Modifier.height(8.dp))
             MsiRow(plan, currency, hide) { onDeletePlan(plan) }
-        }
-        if (finishedPlans.isNotEmpty()) {
-            var expanded by remember { mutableStateOf(false) }
-            val turn by animateFloatAsState(if (expanded) 180f else 0f, label = "chevron")
-            // `mt-2`, then the same `px-1 py-1` caps toggle as the apartados.
-            Spacer(Modifier.height(8.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { expanded = !expanded }
-                    .padding(4.dp),
-            ) {
-                Icon(
-                    Lucide.ChevronDown,
-                    contentDescription = null,
-                    tint = colors.fgSubtle,
-                    modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = turn },
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    "${stringResource(R.string.credit_msi_finished_label)} · ${finishedPlans.size}".uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 10.4.sp,
-                        lineHeight = 15.6.sp,
-                        letterSpacing = 0.12.em,
-                    ),
-                    color = colors.fgSubtle,
-                )
-            }
-            AnimatedVisibility(expanded) {
-                Column(Modifier.padding(top = 4.dp)) {
-                    finishedPlans.forEachIndexed { i, plan ->
-                        if (i > 0) Spacer(Modifier.height(8.dp))
-                        MsiRow(plan, currency, hide) { onDeletePlan(plan) }
-                    }
-                }
-            }
         }
     }
 }
