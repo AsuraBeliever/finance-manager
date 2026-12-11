@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDownToLine, CalendarClock, ChevronDown, CreditCard, Plus, Trash2 } from "lucide-react";
+import { ArrowDownToLine, CalendarClock, CreditCard, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "../../components/Button";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
@@ -47,7 +47,6 @@ export function CreditCardPanel({ wallet }: { wallet: Wallet }) {
   const [msiFormOpen, setMsiFormOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
   const [deletingPlan, setDeletingPlan] = useState<MsiPlan | null>(null);
-  const [finishedOpen, setFinishedOpen] = useState(false);
 
   const summary = useQuery({
     queryKey: ["creditCard", wallet.id],
@@ -92,11 +91,6 @@ export function CreditCardPanel({ wallet }: { wallet: Wallet }) {
     s.creditLimitCents != null && s.utilizationBps != null
       ? s.utilizationBps / 10000
       : null;
-
-  // Paid-off plans (flagged by the backend) leave the main list but stay
-  // reachable — and deletable — under a collapsed section.
-  const activePlans = s.msiPlans.filter((p) => !p.finished);
-  const finishedPlans = s.msiPlans.filter((p) => p.finished);
 
   const planRow = (p: MsiPlan) => {
     const done = p.billedMonths >= p.months;
@@ -237,37 +231,10 @@ export function CreditCardPanel({ wallet }: { wallet: Wallet }) {
           </Button>
         </div>
 
-        {activePlans.length === 0 ? (
+        {s.msiPlans.length === 0 ? (
           <p className="text-xs text-fg-subtle">{es.credit.msiEmpty}</p>
         ) : (
-          <ul className="space-y-2">{activePlans.map(planRow)}</ul>
-        )}
-
-        {finishedPlans.length > 0 && (
-          <div className="mt-2">
-            <button
-              type="button"
-              onClick={() => setFinishedOpen((o) => !o)}
-              aria-expanded={finishedOpen}
-              className="flex w-full items-center gap-1.5 rounded-lg px-1 py-1 text-[0.65rem] font-medium uppercase tracking-[0.12em] text-fg-subtle transition-colors hover:text-fg"
-            >
-              <ChevronDown
-                size={14}
-                className={`transition-transform duration-300 ${finishedOpen ? "rotate-180" : ""}`}
-              />
-              {es.credit.msiFinishedLabel} · {finishedPlans.length}
-            </button>
-            {/* grid-rows trick animates height without measuring the content */}
-            <div
-              className={`grid transition-all duration-300 ease-out ${
-                finishedOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-              }`}
-            >
-              <div className="overflow-hidden">
-                <ul className="space-y-2 pt-1">{finishedPlans.map(planRow)}</ul>
-              </div>
-            </div>
-          </div>
+          <ul className="space-y-2">{s.msiPlans.map(planRow)}</ul>
         )}
       </div>
 

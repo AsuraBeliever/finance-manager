@@ -370,7 +370,6 @@ export const esDict = {
     msiMonthly: "{amount}/mes",
     msiNextCharge: "Siguiente mensualidad: {amount} el {date}",
     msiDone: "Liquidado ✓",
-    msiFinishedLabel: "Compras terminadas",
     msiPendingTotal: "MSI por facturar",
     msiToggle: "Compra a meses sin intereses (MSI)",
     msiToggleHint:

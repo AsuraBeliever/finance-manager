@@ -64,8 +64,6 @@ export interface MsiPlan {
   purchasedAt: string;
   /** Category its installments file under; null = reserved MSI category. */
   categoryId: number | null;
-  /** Paid off (last statement past due): shown collapsed, still deletable. */
-  finished: boolean;
 }
 
 /** What an MSI plan will bill and when — the live form preview and the

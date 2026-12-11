@@ -329,7 +329,6 @@
     <string name="credit_msi_monthly">{amount}/mes</string>
     <string name="credit_msi_next_charge">Siguiente mensualidad: {amount} el {date}</string>
     <string name="credit_msi_done">Liquidado ✓</string>
-    <string name="credit_msi_finished_label">Compras terminadas</string>
     <string name="credit_msi_pending_total">MSI por facturar</string>
     <string name="credit_msi_toggle">Compra a meses sin intereses (MSI)</string>
     <string name="credit_msi_toggle_hint">En lugar de un gasto único, cada mensualidad se sumará sola a tu deuda: la primera hoy y las demás en cada periodo.</string>
