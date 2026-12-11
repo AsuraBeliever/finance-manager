@@ -14,7 +14,7 @@
 use chrono::NaiveDate;
 use finanzas_core::credit::{
     due_date, last_cut_date, msi_charge_date, msi_installment_cents, msi_installment_date,
-    msi_installments_charged, next_anniversary, next_cut_date,
+    msi_installments_charged, msi_plan_finished, next_anniversary, next_cut_date,
 };
 use finanzas_core::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
@@ -49,6 +49,8 @@ pub struct CreditCardSummary {
     pub next_anniversary: Option<String>,
     /// MSI installments that haven't landed yet — committed but not debt yet.
     pub pending_msi_cents: i64,
+    /// Plans still worth tracking: paid-off ones (see `msi_plan_finished`)
+    /// are left out.
     pub msi_plans: Vec<MsiPlanView>,
 }
 
@@ -179,7 +181,8 @@ pub async fn get_credit_card_summary(
     .await?
     .map(|r| r.total)
     .unwrap_or(0);
-    let due = due_date(cut, wallet.credit_due_days.unwrap_or(DEFAULT_DUE_DAYS));
+    let due_days = wallet.credit_due_days.unwrap_or(DEFAULT_DUE_DAYS);
+    let due = due_date(cut, due_days);
 
     let mut pending_msi = 0_i64;
     let mut msi_plans = Vec::with_capacity(plans.len());
@@ -188,6 +191,12 @@ pub async fn get_credit_card_summary(
         let billed = msi_installments_charged(purchased, cut_day, p.months as u32, today) as i64;
         let pending = p.total_cents - billed_cents(p.total_cents, p.months, billed);
         pending_msi += pending;
+        // A paid-off plan (its last statement already past due) has nothing
+        // left to show; it stays in the table and its installments stay
+        // posted, the card page just stops listing it.
+        if msi_plan_finished(purchased, cut_day, p.months as u32, due_days, today) {
+            continue;
+        }
         let next = (billed < p.months).then(|| {
             (
                 msi_charge_date(purchased, cut_day, billed as u32 + 1).to_string(),
